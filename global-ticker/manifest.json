@@ -1,0 +1,106 @@
+{
+  "$schema": "../../bmc-widget-manifest/manifest.schema.json",
+  "uid": "cccb03ae-93ec-46b1-a45f-2ce19ad1113c",
+  "version": "0.1.0",
+  "name": "Global Ticker",
+  "description": "Stocks, ETFs, crypto and FX from any exchange (Yahoo Finance symbols) with prices, changes and sparklines",
+  "config_help": "Add a row per instrument using **Yahoo Finance symbols** - look a symbol up on finance.yahoo.com and copy it as shown.\n\n**European stocks and ETFs:** add the exchange suffix.\n\n- `CSPX.L` (iShares Core S&P 500, London)\n- `MEUD.PA` (Amundi Stoxx Europe 600, Paris)\n- `EMIM.AS` (iShares Core MSCI EM IMI, Amsterdam)\n- `VWCE.DE` (Vanguard FTSE All-World, Xetra)\n\n**Prague Stock Exchange:** suffix `.PR`.\n\n- `CEZ.PR` (CEZ)\n- `KOMB.PR` (Komercni banka)\n- `MONET.PR` (Moneta Money Bank)\n- `ERBAG.PR` (Erste Group)\n\n**US stocks and indexes:** `AAPL`, `NVDA`, `^GSPC` (S&P 500), `^IXIC` (Nasdaq).\n\n**Crypto:** put `BTC` in *Symbol* and `USD` in *Quote currency* (or type `BTC-USD`).\n\n**Currencies:** put `EUR` in *Symbol* and `CZK` in *Quote currency* (or type `EURCZK=X`).\n\nPrices are shown in the instrument's own trading currency, named under the symbol. Data comes from Yahoo Finance's public chart API, which is unofficial and may change.",
+  "author": {
+    "name": "Tu Le"
+  },
+  "binary": "bin/global-ticker",
+  "icon": "assets/icon.svg",
+  "category": "finance",
+  "settings": [
+    "localization"
+  ],
+  "supported_viewports": [
+    {
+      "type": "rectangular",
+      "min_width": 317,
+      "max_width": 1280,
+      "min_height": 238,
+      "max_height": 480
+    }
+  ],
+  "params": {
+    "symbols": {
+      "name": "Symbols",
+      "description": "Rows in display order: a Yahoo Finance symbol, and a quote currency for crypto or FX pairs",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "fields": {
+          "base": {
+            "name": "Symbol",
+            "description": "Yahoo Finance symbol, such as CSPX.L, CEZ.PR, ^GSPC, or a pair base such as BTC",
+            "type": "string",
+            "min_length": 1
+          },
+          "quote": {
+            "name": "Quote currency",
+            "description": "Only for pairs: USD in BTC/USD, CZK in EUR/CZK",
+            "type": "string",
+            "optional": true
+          }
+        }
+      },
+      "min_items": 1,
+      "max_items": 8,
+      "unique_items": true,
+      "default_value": [
+        {
+          "base": "CSPX.L"
+        },
+        {
+          "base": "MEUD.PA"
+        },
+        {
+          "base": "EMIM.AS"
+        },
+        {
+          "base": "CEZ.PR"
+        },
+        {
+          "base": "KOMB.PR"
+        },
+        {
+          "base": "BTC",
+          "quote": "USD"
+        },
+        {
+          "base": "EUR",
+          "quote": "CZK"
+        },
+        {
+          "base": "^GSPC"
+        }
+      ]
+    },
+    "period": {
+      "name": "Time Period",
+      "description": "Time period for the chart and the price change",
+      "type": "string",
+      "default_value": "7d",
+      "enum_values": [
+        {
+          "value": "1h",
+          "label": "1 Hour"
+        },
+        {
+          "value": "1d",
+          "label": "1 Day"
+        },
+        {
+          "value": "7d",
+          "label": "7 Days"
+        },
+        {
+          "value": "1mo",
+          "label": "1 Month"
+        }
+      ],
+      "enum_control": "radio"
+    }
+  }
+}
