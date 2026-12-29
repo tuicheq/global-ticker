@@ -165,6 +165,16 @@ pub fn band_for(variant: SizeVariant) -> Band {
     }
 }
 
+/// Medium and Large can lead with the instrument name; other sizes keep the ticker on top.
+#[must_use]
+pub fn name_first(ws: WidgetSize, enabled: bool) -> bool {
+    enabled
+        && matches!(
+            size_bucket(ws.width, ws.height),
+            SizeBucket::Medium | SizeBucket::Large
+        )
+}
+
 /// How many symbols a viewport renders and fetches:
 /// Full 8, Large and BMM101 4, Medium and Small 2.
 #[must_use]
@@ -226,6 +236,17 @@ mod tests {
         assert!(band_for(SizeVariant::Full).show_sparkline);
         assert_eq!(band_for(SizeVariant::Small).columns, 1);
         assert!(!band_for(SizeVariant::Small).show_sparkline);
+    }
+
+    #[wasm_test]
+    fn name_first_applies_only_on_medium_and_large() {
+        assert!(name_first(at(SizeBucket::Medium), true));
+        assert!(name_first(at(SizeBucket::Large), true));
+        assert!(!name_first(at(SizeBucket::Small), true));
+        assert!(!name_first(at(SizeBucket::Full), true));
+        assert!(!name_first(at(SizeBucket::Bmm101), true));
+        assert!(!name_first(at(SizeBucket::Medium), false));
+        assert!(!name_first(at(SizeBucket::Large), false));
     }
 
     #[wasm_test]

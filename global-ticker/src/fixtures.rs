@@ -129,6 +129,7 @@ fn resolved(symbol: &str, series: [f64; 7], market_open: bool) -> RowState {
             change_pct: price_change(first, price),
             series: series.to_vec(),
             market_open,
+            quote_currency: None,
         },
     }
 }
@@ -297,6 +298,7 @@ pub fn extremes(first: Extremes) -> List {
                 change_pct: first.change_pct,
                 series: series.to_vec(),
                 market_open: !first.closed,
+                quote_currency: None,
             },
         },
     );
@@ -306,5 +308,26 @@ pub fn extremes(first: Extremes) -> List {
     for row in RECORDED.into_iter().take(3) {
         list.push_row(row, true);
     }
+    list
+}
+
+/// Hyperliquid on Yahoo: a long ticker whose readable name is the useful label.
+#[must_use]
+pub fn hyperliquid() -> List {
+    let mut list = empty();
+    list.push(
+        "HYPE32196-USD",
+        Some("Hyperliquid USD"),
+        RowState::Resolved {
+            data: TickerRow {
+                symbol: "HYPE32196-USD".to_owned(),
+                price: 64.44,
+                change_pct: -5.17,
+                series: vec![68.19, 67.3, 66.5, 65.6, 64.8, 64.3, 64.44],
+                market_open: true,
+                quote_currency: Some("USD".to_owned()),
+            },
+        },
+    );
     list
 }

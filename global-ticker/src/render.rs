@@ -27,8 +27,8 @@ mod bmm101;
 
 use bmc_wasm_sdk::*;
 
-use crate::layout::{Band, SizeBucket, band_for, size_bucket};
-use crate::model::{RowState, TickerRow};
+use crate::layout::{Band, SizeBucket, band_for, name_first as name_first_for, size_bucket};
+use crate::model::{RowState, TickerRow, name_line};
 use prices::chart;
 use prices::closed_market::{CLOSED_CHART_ALPHA, pause_marker};
 use prices::format::{MIN_PRICE, MIN_PRICE_DECIMALS, PricePrecision, change_text, price_precision};
@@ -367,22 +367,29 @@ fn resolved_cells(
     data: &TickerRow,
     name: Option<&str>,
     stale: Option<SystemTime>,
+    name_first: bool,
 ) -> Cells {
     let rising = data.is_positive();
     let closed = data.is_closed_marked();
     let sub = row_style.sub_style(row_style.secondary());
+    let currency = data.quote_currency.as_deref();
+    let named = name.map(str::trim).filter(|name| !name.is_empty());
+    let (primary, secondary) = match (name_first, named) {
+        (true, Some(name)) => (name.to_owned(), name_line(Some(&data.symbol), currency)),
+        _ => (data.symbol.clone(), name_line(named, currency)),
+    };
     Cells {
         name: col(
             props!(flex: 1.0, gap: row_style.line_gap()),
             [
                 symbol_line(
                     row_style,
-                    row_style.symbol(&data.symbol, row_style.primary()),
+                    row_style.symbol(&primary, row_style.primary()),
                     closed,
                 ),
                 row_style.sub_line(match stale {
                     Some(anchor) => stale_line(anchor, sub.0, row_style.marker_size()),
-                    None => text(name.unwrap_or_default(), sub),
+                    None => text(secondary, sub),
                 }),
             ],
         ),
@@ -424,10 +431,12 @@ fn placeholder_cells(row_style: &impl RowStyle, symbol: &str, reason: Pending) -
     }
 }
 
-fn row_cells(row_style: &impl RowStyle, slot: Slot) -> Cells {
+fn row_cells(row_style: &impl RowStyle, slot: Slot, name_first: bool) -> Cells {
     match slot {
         Slot::Empty => empty_cells(row_style),
-        Slot::Resolved { data, name, stale } => resolved_cells(row_style, data, name, stale),
+        Slot::Resolved { data, name, stale } => {
+            resolved_cells(row_style, data, name, stale, name_first)
+        }
         Slot::Placeholder { symbol, reason } => placeholder_cells(row_style, symbol, reason),
     }
 }
@@ -559,11 +568,12 @@ pub fn view(
     names: &[Option<String>],
     stale: &[Option<SystemTime>],
     ws: WidgetSize,
+    name_first: bool,
 ) -> Node {
     match size_bucket(ws.width, ws.height) {
         SizeBucket::Bmm101 => bmm101::view(symbols, states, names, stale, ws),
         SizeBucket::Full | SizeBucket::Large | SizeBucket::Medium | SizeBucket::Small => {
-            deck_view(symbols, states, names, stale, ws)
+            deck_view(symbols, states, names, stale, ws, name_first)
         }
     }
 }
@@ -574,6 +584,7 @@ fn deck_view(
     names: &[Option<String>],
     stale: &[Option<SystemTime>],
     ws: WidgetSize,
+    name_first: bool,
 ) -> Node {
     // Only an empty list collapses to a message. Rows that all failed keep
     // their placeholders: each names its symbol and why it is missing.
@@ -589,8 +600,15 @@ fn deck_view(
     let (w, h) = (ws.width as f32, ws.height as f32);
 
     let row_style = Deck(band);
+    let name_first = name_first_for(ws, name_first);
     let rows: Vec<Cells> = (0..band.rows)
-        .map(|index| row_cells(&row_style, slot(index, symbols, states, names, stale)))
+        .map(|index| {
+            row_cells(
+                &row_style,
+                slot(index, symbols, states, names, stale),
+                name_first,
+            )
+        })
         .collect();
     let body = if band.columns == 2 {
         // Filled left to right, so the first two symbols share the top row.
@@ -670,7 +688,18 @@ mod tests {
     }
 
     fn view_of(list: &fixtures::List, size: WidgetSize) -> Node {
-        view(&list.symbols, &list.states, &list.names, &list.stale, size)
+        view_named(list, size, false)
+    }
+
+    fn view_named(list: &fixtures::List, size: WidgetSize, name_first: bool) -> Node {
+        view(
+            &list.symbols,
+            &list.states,
+            &list.names,
+            &list.stale,
+            size,
+            name_first,
+        )
     }
 
     /// The style of the paragraph drawing `wanted`, anywhere in the tree.
@@ -872,6 +901,7 @@ mod tests {
             &row_data,
             Some(NAME),
             None,
+            false,
         );
         let Node::Column(_, left) = cells.name else {
             panic!("BUG: the name cell is a column");
@@ -884,5 +914,88 @@ mod tests {
         };
         assert_eq!(spans[0].text, NAME);
         assert_eq!(base_style.text_overflow, TextOverflow::Ellipsis);
+    }
+
+    fn medium() -> WidgetSize {
+        WidgetSize::from_dimensions(638, 238)
+    }
+
+    fn large() -> WidgetSize {
+        WidgetSize::from_dimensions(638, 480)
+    }
+
+    #[wasm_test]
+    fn name_first_puts_the_instrument_name_in_bold_over_the_ticker_and_currency() {
+        let list = fixtures::hyperliquid();
+        for size in [medium(), large()] {
+            let view = view_named(&list, size, true);
+            let texts = texts(&view);
+            assert_eq!(
+                texts.first().map(String::as_str),
+                Some("Hyperliquid USD"),
+                "{size:?}: {texts:?}"
+            );
+            assert_eq!(
+                texts.get(1).map(String::as_str),
+                Some("HYPE32196-USD · USD"),
+                "{size:?}: {texts:?}"
+            );
+            let name = style_of(&view, "Hyperliquid USD").expect("BUG: the name is drawn");
+            assert_eq!(name.weight, FontWeight::BOLD, "{size:?}");
+            let ticker =
+                style_of(&view, "HYPE32196-USD · USD").expect("BUG: the ticker line is drawn");
+            assert_ne!(ticker.weight, FontWeight::BOLD, "{size:?}");
+        }
+    }
+
+    #[wasm_test]
+    fn without_name_first_medium_and_large_keep_the_ticker_on_top() {
+        let list = fixtures::hyperliquid();
+        for size in [medium(), large()] {
+            let texts = texts(&view_named(&list, size, false));
+            assert_eq!(
+                texts.first().map(String::as_str),
+                Some("HYPE32196-USD"),
+                "{size:?}: {texts:?}"
+            );
+            assert_eq!(
+                texts.get(1).map(String::as_str),
+                Some("Hyperliquid USD · USD"),
+                "{size:?}: {texts:?}"
+            );
+        }
+    }
+
+    #[wasm_test]
+    fn name_first_leaves_small_full_and_bmm101_with_the_ticker_on_top() {
+        let list = fixtures::hyperliquid();
+        for size in [
+            WidgetSize::from_dimensions(317, 238),
+            WidgetSize::from_dimensions(1_280, 480),
+            bmm101(),
+        ] {
+            let texts = texts(&view_named(&list, size, true));
+            let ticker = texts
+                .iter()
+                .position(|text| text == "HYPE32196-USD")
+                .unwrap_or_else(|| panic!("{size:?}: ticker missing: {texts:?}"));
+            let name = texts
+                .iter()
+                .position(|text| text == "Hyperliquid USD · USD")
+                .unwrap_or_else(|| panic!("{size:?}: name missing: {texts:?}"));
+            assert!(
+                ticker < name,
+                "{size:?}: ticker should stay above the name: {texts:?}"
+            );
+        }
+    }
+
+    #[wasm_test]
+    fn name_first_falls_back_to_the_ticker_when_the_name_is_missing() {
+        let mut list = fixtures::hyperliquid();
+        list.names[0] = None;
+        let texts = texts(&view_named(&list, medium(), true));
+        assert_eq!(texts.first().map(String::as_str), Some("HYPE32196-USD"));
+        assert_eq!(texts.get(1).map(String::as_str), Some("USD"));
     }
 }

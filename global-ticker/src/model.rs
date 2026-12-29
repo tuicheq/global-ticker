@@ -56,6 +56,22 @@ pub struct TickerRow {
     /// candle's close, so the line starts where `change_pct` is measured from.
     pub series: Vec<f64>,
     pub market_open: bool,
+    /// The currency the price is quoted in, when Yahoo reports it.
+    pub quote_currency: Option<String>,
+}
+
+/// "CEZ · CZK", or whichever half is present.
+#[must_use]
+pub fn name_line(primary: Option<&str>, currency: Option<&str>) -> String {
+    match (
+        primary.map(str::trim).filter(|s| !s.is_empty()),
+        currency.map(str::trim).filter(|s| !s.is_empty()),
+    ) {
+        (Some(primary), Some(currency)) => [primary, " · ", currency].concat(),
+        (Some(primary), None) => primary.to_owned(),
+        (None, Some(currency)) => currency.to_owned(),
+        (None, None) => String::new(),
+    }
 }
 
 impl TickerRow {
@@ -81,6 +97,7 @@ impl TickerRow {
             change_pct,
             series,
             market_open: true,
+            quote_currency: candles.quote_currency.clone(),
         })
     }
 
@@ -206,6 +223,27 @@ mod tests {
     #[wasm_test]
     fn no_candles_is_none() {
         assert!(TickerRow::from_candles("AAPL", &candles(&[], 3_600)).is_none());
+    }
+
+    #[wasm_test]
+    fn a_row_keeps_the_quote_currency_from_its_candles() {
+        let mut series = candles(&[1.0, 2.0], 3_600);
+        series.quote_currency = Some("USD".to_owned());
+        let row =
+            TickerRow::from_candles("HYPE32196-USD", &series).expect("BUG: candles build a row");
+        assert_eq!(row.quote_currency.as_deref(), Some("USD"));
+    }
+
+    #[wasm_test]
+    fn name_line_joins_the_label_and_currency() {
+        assert_eq!(name_line(Some("CEZ"), Some("CZK")), "CEZ · CZK");
+        assert_eq!(
+            name_line(Some("HYPE32196-USD"), Some("USD")),
+            "HYPE32196-USD · USD"
+        );
+        assert_eq!(name_line(Some("Apple Inc."), None), "Apple Inc.");
+        assert_eq!(name_line(None, Some("USD")), "USD");
+        assert_eq!(name_line(None, None), "");
     }
 
     #[wasm_test]
