@@ -12,12 +12,15 @@ know:
 
 Prices are shown in the instrument's trading currency, named under the symbol. Each row refreshes every 5 minutes.
 
+On Medium and Large, the **Show name first** setting puts the instrument name in bold and the ticker with its trading currency underneath. That helps when Yahoo's ticker is a long code such as `HYPE32196-USD`. Small, Full and BMM101 keep the ticker on top.
+
 Yahoo Finance's chart API is unofficial; it may change or throttle without notice.
 
 ## Install
 
 Download `global-ticker.nar` from this repo. On the Deck's web page open **Display Widgets → Install Widget**, accept
-the third-party notice and select the file. Change the symbols in the widget's settings.
+the third-party notice and select the file. Change the symbols in the widget's settings. Turn on **Show name first**
+if a Medium or Large widget should lead with the instrument name.
 
 ## Contents
 

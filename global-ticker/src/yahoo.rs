@@ -99,7 +99,9 @@ pub fn classify(status: u32) -> FetchClass {
 pub struct Chart {
     /// `None` when the reply holds no usable bar (empty window).
     pub candles: Option<Candles>,
+    /// Yahoo's short or long name, without the trading currency.
     pub name: Option<String>,
+    pub currency: Option<String>,
     pub is_market_open: Option<bool>,
 }
 
@@ -183,7 +185,8 @@ pub fn parse_chart(json: &impl JsonLookup, now_secs: i64) -> Option<Chart> {
             bars,
             quote_currency: currency.clone(),
         }),
-        name: Some(label(name.as_deref(), currency.as_deref())).filter(|s| !s.is_empty()),
+        name,
+        currency,
         is_market_open,
     })
 }
@@ -196,16 +199,6 @@ fn keep_for_granularity(granularity: &str, json: &impl JsonLookup) -> Option<i64
         .map(query)
         .find(|q| q.interval == granularity && q.range == range)
         .and_then(|q| q.keep_secs)
-}
-
-/// The line under the symbol: "CEZ · CZK".
-fn label(name: Option<&str>, currency: Option<&str>) -> String {
-    match (name, currency) {
-        (Some(name), Some(cur)) => [name, " · ", cur].concat(),
-        (Some(name), None) => name.to_owned(),
-        (None, Some(cur)) => cur.to_owned(),
-        (None, None) => String::new(),
-    }
 }
 
 #[cfg(test)]
@@ -276,7 +269,8 @@ mod tests {
         let candles = chart.candles.expect("two bars");
         assert_eq!(candles.bars.len(), 2);
         assert_eq!(candles.quote_currency.as_deref(), Some("CZK"));
-        assert_eq!(chart.name.as_deref(), Some("CEZ · CZK"));
+        assert_eq!(chart.name.as_deref(), Some("CEZ"));
+        assert_eq!(chart.currency.as_deref(), Some("CZK"));
         assert_eq!(chart.is_market_open, Some(true));
         assert_eq!(
             parse_chart(&doc, 250)

@@ -22,6 +22,7 @@
 //! takes any Yahoo symbol (`CSPX.L`, `MEUD.PA`, `EMIM.AS`, `CEZ.PR`,
 //! `BTC-USD`, `^GSPC`). Up to 8 rows, each an independently-fetched symbol:
 //! symbol + name and currency + sparkline + price + signed change.
+//! Medium and Large can reverse that pair so the name leads.
 //! One bad symbol degrades only its own row.
 
 pub mod fixtures;
@@ -433,6 +434,13 @@ mod wasm_glue {
                     slot.clone_from(&chart.name);
                 }
             });
+            if let Some(currency) = chart.currency.clone() {
+                STATES.with(|s| {
+                    if let Some(model::RowState::Resolved { data }) = s.borrow_mut().get_mut(row) {
+                        data.quote_currency = Some(currency);
+                    }
+                });
+            }
         }
         let parsed = chart
             .as_ref()
@@ -501,7 +509,11 @@ mod wasm_glue {
             symbols::collect_symbols(&p.symbols) != symbols::collect_symbols(&cur.symbols)
         });
         let period_changed = prev.as_ref().is_none_or(|p| p.period != cur.period);
+        let name_first_changed = prev.as_ref().is_none_or(|p| p.name_first != cur.name_first);
         if !(symbols_changed || period_changed) {
+            if name_first_changed {
+                request_frame();
+            }
             return;
         }
         let origins = if symbols_changed {
@@ -556,9 +568,19 @@ mod wasm_glue {
                 })
                 .collect()
         });
+        let name_first = manifest_params::Params::current().name_first;
         let node = SYMBOLS.with(|sym| {
             STATES.with(|st| {
-                NAMES.with(|nm| render::view(&sym.borrow(), &st.borrow(), &nm.borrow(), &stale, ws))
+                NAMES.with(|nm| {
+                    render::view(
+                        &sym.borrow(),
+                        &st.borrow(),
+                        &nm.borrow(),
+                        &stale,
+                        ws,
+                        name_first,
+                    )
+                })
             })
         });
         let _ = render_ui(ws.width, ws.height, node);

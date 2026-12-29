@@ -69,6 +69,7 @@ impl snapshot::typed::ValueRead for SymbolsItem {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Params {
+    pub name_first: bool,
     pub period: Period,
     pub symbols: Vec<SymbolsItem>,
 }
@@ -77,6 +78,7 @@ impl Params {
     #[must_use]
     pub fn from_snapshot(snap: &snapshot::Params) -> Self {
         Self {
+            name_first: <bool as ParamRead>::read_required(snap, "name_first"),
             period: <Period as ParamRead>::read_required(snap, "period"),
             symbols: <Vec<SymbolsItem> as ParamRead>::read_required(snap, "symbols"),
         }
@@ -124,6 +126,9 @@ impl Params {
     #[must_use]
     pub fn changed_keys(&self, other: &Self) -> Vec<&'static str> {
         let mut out = Vec::new();
+        if self.name_first != other.name_first {
+            out.push("name_first");
+        }
         if self.period != other.period {
             out.push("period");
         }

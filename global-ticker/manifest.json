@@ -1,10 +1,10 @@
 {
   "$schema": "../../bmc-widget-manifest/manifest.schema.json",
   "uid": "cccb03ae-93ec-46b1-a45f-2ce19ad1113c",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "Global Ticker",
   "description": "Stocks, ETFs, crypto and FX from any exchange (Yahoo Finance symbols) with prices, changes and sparklines",
-  "config_help": "Add a row per instrument using **Yahoo Finance symbols** - look a symbol up on finance.yahoo.com and copy it as shown.\n\n**European stocks and ETFs:** add the exchange suffix.\n\n- `CSPX.L` (iShares Core S&P 500, London)\n- `MEUD.PA` (Amundi Stoxx Europe 600, Paris)\n- `EMIM.AS` (iShares Core MSCI EM IMI, Amsterdam)\n- `VWCE.DE` (Vanguard FTSE All-World, Xetra)\n\n**Prague Stock Exchange:** suffix `.PR`.\n\n- `CEZ.PR` (CEZ)\n- `KOMB.PR` (Komercni banka)\n- `MONET.PR` (Moneta Money Bank)\n- `ERBAG.PR` (Erste Group)\n\n**US stocks and indexes:** `AAPL`, `NVDA`, `^GSPC` (S&P 500), `^IXIC` (Nasdaq).\n\n**Crypto:** put `BTC` in *Symbol* and `USD` in *Quote currency* (or type `BTC-USD`).\n\n**Currencies:** put `EUR` in *Symbol* and `CZK` in *Quote currency* (or type `EURCZK=X`).\n\nPrices are shown in the instrument's own trading currency, named under the symbol. Data comes from Yahoo Finance's public chart API, which is unofficial and may change.",
+  "config_help": "Add a row per instrument using **Yahoo Finance symbols** - look a symbol up on finance.yahoo.com and copy it as shown.\n\n**European stocks and ETFs:** add the exchange suffix.\n\n- `CSPX.L` (iShares Core S&P 500, London)\n- `MEUD.PA` (Amundi Stoxx Europe 600, Paris)\n- `EMIM.AS` (iShares Core MSCI EM IMI, Amsterdam)\n- `VWCE.DE` (Vanguard FTSE All-World, Xetra)\n\n**Prague Stock Exchange:** suffix `.PR`.\n\n- `CEZ.PR` (CEZ)\n- `KOMB.PR` (Komercni banka)\n- `MONET.PR` (Moneta Money Bank)\n- `ERBAG.PR` (Erste Group)\n\n**US stocks and indexes:** `AAPL`, `NVDA`, `^GSPC` (S&P 500), `^IXIC` (Nasdaq).\n\n**Crypto:** put `BTC` in *Symbol* and `USD` in *Quote currency* (or type `BTC-USD`).\n\n**Currencies:** put `EUR` in *Symbol* and `CZK` in *Quote currency* (or type `EURCZK=X`).\n\nPrices are shown in the instrument's own trading currency, named under the symbol. On Medium and Large, **Show name first** puts the instrument name in bold and the ticker with its currency underneath. Data comes from Yahoo Finance's public chart API, which is unofficial and may change.",
   "author": {
     "name": "Tu Le"
   },
@@ -101,6 +101,12 @@
         }
       ],
       "enum_control": "radio"
+    },
+    "name_first": {
+      "name": "Show name first",
+      "description": "On Medium and Large, put the instrument name in bold above the ticker and its trading currency. Other sizes keep the ticker on top.",
+      "type": "boolean",
+      "default_value": false
     }
   }
 }
